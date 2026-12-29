@@ -3,6 +3,11 @@
 # pull request cuts the vX.Y.Z tag and creates a draft GitHub Release. The publish job then waits
 # for approval in the "release" environment, builds the tagged commit, attaches the app as a .dmg
 # and a .zip with SHA-256 checksums, and publishes the release.
+#
+# The approval is a repo setting, not part of this file: Settings > Environments > release must
+# list a required reviewer, or the publish job runs without waiting.
+# To retry a failed release, use "Re-run failed jobs" and approve again. To abandon one, delete the
+# draft release but keep its tag, which release-please needs to find the previous version.
 name: release
 on:
   push:
