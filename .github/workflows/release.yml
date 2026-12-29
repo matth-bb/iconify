@@ -1,8 +1,7 @@
 # On every push to main, release-please opens or updates a release pull request with the next
 # version and changelog, worked out from Conventional Commit titles (feat:, fix:). Merging that
 # pull request cuts the vX.Y.Z tag and creates the GitHub Release; the publish job then builds
-# the tagged commit and attaches an ad-hoc signed app (no Developer ID, not notarized) as a
-# .dmg and a .zip with SHA-256 checksums.
+# the tagged commit and attaches the app as a .dmg and a .zip with SHA-256 checksums.
 name: release
 on:
   push:
@@ -55,17 +54,8 @@ jobs:
           hdiutil create -volname iconify -srcfolder build/dmg -ov -format UDZO "build/dist/$NAME.dmg"
           (cd build/dist && shasum -a 256 "$NAME.zip" "$NAME.dmg" > "$NAME-SHA256SUMS.txt")
 
-      # Safe to re-run with "Re-run failed jobs": the upload replaces files already there, and the
-      # note is added only once.
+      # Safe to re-run with "Re-run failed jobs": the upload replaces files already there.
       - name: Attach the files to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release upload "$TAG" build/dist/* --clobber
-          notes=$(gh release view "$TAG" --json body --jq .body)
-          case "$notes" in
-            *"Open Anyway"*) ;;
-            *) gh release edit "$TAG" --notes "$notes
-
-          Not signed with a Developer ID or notarized. macOS blocks it the first time: open System Settings > Privacy & Security and choose Open Anyway." ;;
-          esac
+        run: gh release upload "$TAG" build/dist/* --clobber
