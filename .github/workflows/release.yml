@@ -1,0 +1,71 @@
+# On every push to main, release-please opens or updates a release pull request with the next
+# version and changelog, worked out from Conventional Commit titles (feat:, fix:). Merging that
+# pull request cuts the vX.Y.Z tag and creates the GitHub Release; the publish job then builds
+# the tagged commit and attaches an ad-hoc signed app (no Developer ID, not notarized) as a
+# .dmg and a .zip with SHA-256 checksums.
+name: release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Octo STS: token for this repo
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: matth-bb/daedalus/release-please@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3
+        id: release
+
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: xcode-27
+    permissions:
+      contents: write # attach files to the release
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+      VERSION: ${{ needs.release-please.outputs.version }}
+      NAME: iconify-${{ needs.release-please.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+
+      - uses: $/.github/actions/build-app
+        with:
+          version: ${{ needs.release-please.outputs.version }}
+
+      # The disk image follows Apple's "Packaging Mac software for distribution": stage the volume's
+      # contents with ditto and make a read-only, zip-compressed (UDZO) image.
+      - name: Package
+        run: |
+          mkdir -p build/dist build/dmg
+          ditto -c -k --keepParent build/iconify.app "build/dist/$NAME.zip"
+          ditto build/iconify.app build/dmg/iconify.app
+          ln -s /Applications build/dmg/Applications
+          hdiutil create -volname iconify -srcfolder build/dmg -ov -format UDZO "build/dist/$NAME.dmg"
+          (cd build/dist && shasum -a 256 "$NAME.zip" "$NAME.dmg" > "$NAME-SHA256SUMS.txt")
+
+      # Safe to re-run with "Re-run failed jobs": the upload replaces files already there, and the
+      # note is added only once.
+      - name: Attach the files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$TAG" build/dist/* --clobber
+          notes=$(gh release view "$TAG" --json body --jq .body)
+          case "$notes" in
+            *"Open Anyway"*) ;;
+            *) gh release edit "$TAG" --notes "$notes
+
+          Not signed with a Developer ID or notarized. macOS blocks it the first time: open System Settings > Privacy & Security and choose Open Anyway." ;;
+          esac

@@ -1,0 +1,51 @@
+# Checks from daedalus (workflow lint, secret scan, Renovate config validation), plus the same
+# test, build and bundle steps a release runs, so a bundling break shows here first.
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  workflow-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: matth-bb/daedalus/workflow-lint@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: matth-bb/daedalus/secret-scan@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3
+
+  renovate-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: matth-bb/daedalus/renovate-validate@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3
+
+  build:
+    # The xcode-27 image is the hosted macOS image with Xcode 27 (https://github.com/actions/runner-images).
+    runs-on: xcode-27
+    env:
+      # Pin the Xcode the app is built and tested with; the image's default is an older 27.x.
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/build-app
+        with:
+          version: 0.0.0

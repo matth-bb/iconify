@@ -1,0 +1,13 @@
+# Octo STS trust policy for release-please. Only the release workflow on main can get a token,
+# with the permissions release-please-action's README lists. The subject uses GitHub's
+# immutable form (owner and repo IDs).
+# Sources: https://github.com/octo-sts/app#the-trust-policy
+#          https://github.com/googleapis/release-please-action#workflow-permissions
+issuer: https://token.actions.githubusercontent.com
+subject: repo:matth-bb@105397677/iconify@1505017855:ref:refs/heads/main
+claim_pattern:
+  workflow_ref: matth-bb/iconify/\.github/workflows/release\.yml@.*
+permissions:
+  contents: write
+  issues: write
+  pull_requests: write

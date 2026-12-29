@@ -1,0 +1,19 @@
+# Renovate keeps the pinned actions current. Daily at 20:00 UTC.
+name: renovate
+on:
+  schedule:
+    - cron: "0 20 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Octo STS
+    steps:
+      - uses: matth-bb/daedalus/renovate@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3
