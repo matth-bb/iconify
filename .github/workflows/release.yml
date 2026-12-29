@@ -1,7 +1,8 @@
 # On every push to main, release-please opens or updates a release pull request with the next
 # version and changelog, worked out from Conventional Commit titles (feat:, fix:). Merging that
-# pull request cuts the vX.Y.Z tag and creates the GitHub Release; the publish job then builds
-# the tagged commit and attaches the app as a .dmg and a .zip with SHA-256 checksums.
+# pull request cuts the vX.Y.Z tag and creates a draft GitHub Release. The publish job then waits
+# for approval in the "release" environment, builds the tagged commit, attaches the app as a .dmg
+# and a .zip with SHA-256 checksums, and publishes the release.
 name: release
 on:
   push:
@@ -26,8 +27,9 @@ jobs:
     needs: release-please
     if: needs.release-please.outputs.release_created == 'true'
     runs-on: xcode-27
+    environment: release # required reviewers approve each release
     permissions:
-      contents: write # attach files to the release
+      contents: write # attach files to the release and publish it
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
       TAG: ${{ needs.release-please.outputs.tag_name }}
@@ -55,7 +57,9 @@ jobs:
           (cd build/dist && shasum -a 256 "$NAME.zip" "$NAME.dmg" > "$NAME-SHA256SUMS.txt")
 
       # Safe to re-run with "Re-run failed jobs": the upload replaces files already there.
-      - name: Attach the files to the release
+      - name: Attach the files and publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" build/dist/* --clobber
+        run: |
+          gh release upload "$TAG" build/dist/* --clobber
+          gh release edit "$TAG" --draft=false
