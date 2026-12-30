@@ -21,7 +21,7 @@ jobs:
       # and similar. Results go to the job log and annotations. https://docs.zizmor.sh/
       # No version input: the action runs the newest zizmor it holds a hash lock for and
       # rejects anything newer, so the action pin sets the zizmor version and Renovate moves both.
-      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+      - uses: zizmorcore/zizmor-action@1e39f8d373aa54ec2f761ee0c382a90848d21b38 # v0.10.0
         with:
           advanced-security: "false"
           annotations: "true"
