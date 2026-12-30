@@ -11,6 +11,20 @@
   "labels": [
     "renovate"
   ],
+  "customManagers": [
+    {
+      "description": "The Renovate image that checks.yml runs with docker; renovate.yml names the same image and shares the update",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/checks\\.yml$/"
+      ],
+      "matchStrings": [
+        "IMAGE: (?<depName>ghcr\\.io/renovatebot/renovate):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
+  ],
   "vulnerabilityAlerts": {
     "description": "GitHub raises no alerts for actions pinned by SHA, so there is nothing for Renovate to read",
     "enabled": false
