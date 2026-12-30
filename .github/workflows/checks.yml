@@ -49,26 +49,9 @@ jobs:
           install -m 0755 "$tmp/gitleaks" "$RUNNER_TEMP/gitleaks"
       - name: Scan commits
         env:
-          EVENT: ${{ github.event_name }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
-          PUSH_BEFORE: ${{ github.event.before }}
-          PUSH_AFTER: ${{ github.event.after }}
+          RANGE: ${{ github.event.pull_request.base.sha || github.event.before }}..${{ github.event.pull_request.head.sha || github.event.after }}
         run: |
-          set -euo pipefail
-          range=""
-          if [[ $EVENT == pull_request && -n $PR_BASE ]]; then
-            range="$PR_BASE..$PR_HEAD"
-          elif [[ $EVENT == push && -n $PUSH_BEFORE && ! $PUSH_BEFORE =~ ^0+$ ]]; then
-            range="$PUSH_BEFORE..$PUSH_AFTER"
-          fi
-          if [[ -n $range ]]; then
-            echo "Scanning $range"
-            "$RUNNER_TEMP/gitleaks" git --redact -v --log-opts="$range" .
-          else
-            echo "Scanning full history"
-            "$RUNNER_TEMP/gitleaks" git --redact -v .
-          fi
+          "$RUNNER_TEMP/gitleaks" git --redact -v --log-opts="$RANGE" .
 
   renovate-validate:
     runs-on: ubuntu-latest
