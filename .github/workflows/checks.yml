@@ -63,7 +63,7 @@ jobs:
       # The validator ships in the Renovate image. https://docs.renovatebot.com/config-validation/
       - name: Validate Renovate config
         env:
-          IMAGE: ghcr.io/renovatebot/renovate:45.3.2@sha256:d0358088501c7665688673c8932474b02517941703a16e970e8b4fcf235299cb
+          IMAGE: ghcr.io/renovatebot/renovate:45.60.0@sha256:41acf06e72381aa83a26a8d0f05e5ed37da539b159cc986fadf60bf106280767
         run: docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo "$IMAGE" renovate-config-validator --strict
 
   build:
