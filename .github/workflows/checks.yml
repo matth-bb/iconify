@@ -1,5 +1,5 @@
-# Checks from daedalus (workflow lint, secret scan, Renovate config validation), plus the same
-# test, build and bundle steps a release runs, so a bundling break shows here first.
+# Workflow lint, secret scan and Renovate config validation, plus the same test, build and
+# bundle steps a release runs, so a bundling break shows here first.
 name: checks
 on:
   pull_request:
@@ -17,7 +17,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: matth-bb/daedalus/workflow-lint@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3
+      # zizmor audits the workflows: unpinned actions, template injection, excessive permissions
+      # and similar. Results go to the job log and annotations. https://docs.zizmor.sh/
+      # No version input: the action runs the newest zizmor it holds a hash lock for and
+      # rejects anything newer, so the action pin sets the zizmor version and Renovate moves both.
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: "false"
+          annotations: "true"
 
   secret-scan:
     runs-on: ubuntu-latest
@@ -26,7 +33,26 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: matth-bb/daedalus/secret-scan@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3
+      # gitleaks scans the pull request's commits, or the pushed range. Findings are redacted
+      # in the log. https://github.com/gitleaks/gitleaks
+      - name: Install gitleaks
+        env:
+          VERSION: 8.30.1
+          # SHA-256 of gitleaks_<version>_linux_x64.tar.gz, from the release's checksums file
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          curl -fsSL -o "$tmp/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  $tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/gitleaks.tar.gz" -C "$tmp" gitleaks
+          install -m 0755 "$tmp/gitleaks" "$RUNNER_TEMP/gitleaks"
+      - name: Scan commits
+        env:
+          RANGE: ${{ github.event.pull_request.base.sha || github.event.before }}..${{ github.event.pull_request.head.sha || github.event.after }}
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --redact -v --log-opts="$RANGE" .
 
   renovate-validate:
     runs-on: ubuntu-latest
@@ -34,7 +60,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: matth-bb/daedalus/renovate-validate@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3
+      # The validator ships in the Renovate image. https://docs.renovatebot.com/config-validation/
+      - name: Validate Renovate config
+        env:
+          IMAGE: ghcr.io/renovatebot/renovate:45.3.2@sha256:d0358088501c7665688673c8932474b02517941703a16e970e8b4fcf235299cb
+        run: docker run --rm -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo "$IMAGE" renovate-config-validator --strict
 
   build:
     # The xcode-27 image is the hosted macOS image with Xcode 27 (https://github.com/actions/runner-images).
