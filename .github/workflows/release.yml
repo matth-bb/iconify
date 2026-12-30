@@ -25,7 +25,7 @@ jobs:
       tag_name: ${{ steps.release.outputs.tag_name }}
       version: ${{ steps.release.outputs.version }}
     steps:
-      - uses: matth-bb/daedalus/release-please@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3
+      - uses: matth-bb/daedalus/release-please@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3 # main
         id: release
 
   publish:

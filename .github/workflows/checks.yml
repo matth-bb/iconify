@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: matth-bb/daedalus/workflow-lint@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3
+      - uses: matth-bb/daedalus/workflow-lint@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3 # main
 
   secret-scan:
     runs-on: ubuntu-latest
@@ -26,7 +26,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: matth-bb/daedalus/secret-scan@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3
+      - uses: matth-bb/daedalus/secret-scan@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3 # main
 
   renovate-validate:
     runs-on: ubuntu-latest
@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: matth-bb/daedalus/renovate-validate@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3
+      - uses: matth-bb/daedalus/renovate-validate@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3 # main
 
   build:
     # The xcode-27 image is the hosted macOS image with Xcode 27 (https://github.com/actions/runner-images).

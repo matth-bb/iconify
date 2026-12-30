@@ -16,4 +16,4 @@ jobs:
       contents: read
       id-token: write # Octo STS
     steps:
-      - uses: matth-bb/daedalus/renovate@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3
+      - uses: matth-bb/daedalus/renovate@16685bc6c03df1517c052c9c2d5c9ff4d45e27b3 # main
